@@ -50,7 +50,12 @@ dialog h4{font:italic 500 30px var(--df);color:var(--vino);text-align:center}
 dialog label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;display:flex;flex-direction:column;gap:4px}
 dialog input{font-size:17px;text-transform:none;letter-spacing:0;background:none;border:0;border-bottom:1px solid var(--vino);border-radius:0;padding:.4em 0;width:100%;min-height:2.3em}
 #visor{position:fixed;inset:0;background:#fff;display:none;z-index:5;padding-top:env(safe-area-inset-top)}
-#visor iframe{width:100%;height:100%;border:0}
+#visor iframe,#visor video{width:100%;height:100%;border:0;display:block}
+#visor.media{padding-top:calc(env(safe-area-inset-top) + 58px);background:#1d1416}
+#visor.media #volver{bottom:auto;top:calc(env(safe-area-inset-top) + 10px);right:auto;left:12px}
+.pdf{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 20px}
+.hoja{background:#fff;max-width:900px;margin:0 auto 10px}
+.hoja canvas{width:100%;height:100%;display:block}
 #volver{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--vino);color:#fff;border-radius:999px;padding:.7em 1.5em;opacity:.85}
 </style>
 </head>
@@ -58,14 +63,14 @@ dialog input{font-size:17px;text-transform:none;letter-spacing:0;background:none
 <header><svg viewBox="0 0 32 29" aria-hidden="true"><path d="M16 27C6 20 2 15 2 9.500C2 5 5.500 2 9.500 2C12.500 2 15 3.800 16 6.500C17 3.800 19.500 2 22.500 2C26.500 2 30 5 30 9.500C30 15 26 20 16 27Z" fill="none" stroke="#8e2f43" stroke-width="1.2"/></svg><h1>Nuestros 16</h1><i></i></header>
 <main>
   <div class="barra">
-    <label class="btn importar">Importar recuerdo<input id="archivos" type="file" accept=".html,.htm,text/html" multiple hidden></label>
+    <label class="btn importar">Importar recuerdo<input id="archivos" type="file" accept=".html,.htm,.pdf,.mp4,.mov,.m4v,.webm,text/html,application/pdf,video/*" multiple hidden></label>
     <div class="orden"><button id="porfecha">Por fecha</button><button id="pornombre">Por nombre</button></div>
   </div>
   <div id="vacio" hidden></div>
   <div id="lista"></div>
   <div class="pie">
     <button id="exportar">Guardar copia de todo</button>
-    <label class="btn">Restaurar una copia<input id="copia" type="file" accept=".json,application/json" hidden></label>
+    <label class="btn">Restaurar una copia<input id="copia" type="file" hidden></label>
   </div>
 </main>
 <dialog id="dlg"><form method="dialog">
@@ -95,7 +100,7 @@ function pintar(){
     c.innerHTML='<button class="abrir"><h2></h2><p></p></button><button class="editar">Editar</button>';
     const d=new Date(i.fecha+'T12:00');
     c.querySelector('h2').textContent=i.titulo;
-    c.querySelector('p').textContent=d.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+    c.querySelector('p').textContent=d.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'})+({pdf:' · PDF',video:' · Video'}[i.tipo]||'');
     c.querySelector('.abrir').onclick=()=>abrir(i);
     c.querySelector('.editar').onclick=()=>editar(i);
     const m=d.toLocaleDateString('es-AR',{month:'long',year:'numeric'});
@@ -114,14 +119,25 @@ function preguntar(x,nuevo){
     d.showModal();
   });
 }
+function tipoDe(f){
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))return 'pdf';
+  if(f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(f.name))return 'video';
+  if(f.type==='text/html'||/\.html?$/i.test(f.name))return 'html';
+}
 $('archivos').onchange=async e=>{
   const lista=[...e.target.files];e.target.value='';
   for(const f of lista){
-    const html=await f.text(),t=new DOMParser().parseFromString(html,'text/html').title.trim()||f.name.replace(/\.html?$/i,'');
+    const tipo=tipoDe(f);
+    if(!tipo){alert('«'+f.name+'» no es un HTML, un PDF ni un video.');continue}
+    let dato,t=f.name.replace(/\.[^.]+$/,'');
+    if(tipo==='html'){
+      const html=await f.text();dato={html};
+      t=new DOMParser().parseFromString(html,'text/html').title.trim()||t;
+    }else dato={blob:f};
     const r=await preguntar({titulo:t.slice(0,60),fecha:''},true);
     if(r.accion!=='ok')continue;
-    try{await pedir(tabla('readwrite').add({titulo:r.titulo,fecha:r.fecha,html}))}
-    catch(_){alert('No se pudo guardar. Puede que no haya espacio.')}
+    try{await pedir(tabla('readwrite').add({titulo:r.titulo,fecha:r.fecha,tipo,...dato}))}
+    catch(_){alert('No se pudo guardar. Puede que no haya espacio en el celular.')}
     await cargar();
   }
   navigator.storage?.persist?.();
@@ -133,11 +149,58 @@ async function editar(i){
   cargar();
 }
 /* se abre adentro de la app; el botón «atrás» del celu también cierra */
+let soltar=null;
 function abrir(i){
-  const f=document.createElement('iframe');f.title=i.titulo;f.allow='fullscreen; autoplay';f.srcdoc=i.html;
-  $('visor').prepend(f);$('visor').style.display='block';document.body.style.overflow='hidden';try{history.pushState({v:1},'')}catch(_){}
+  cerrar();
+  const v=$('visor');v.style.display='block';document.body.style.overflow='hidden';
+  v.classList.toggle('media',i.tipo==='pdf'||i.tipo==='video');
+  if(i.tipo==='video'){
+    const x=document.createElement('video'),u=URL.createObjectURL(i.blob);
+    x.controls=x.autoplay=x.playsInline=true;
+    x.onerror=()=>alert('Este celular no puede reproducir ese formato de video. Probá con un MP4.');
+    x.src=u;v.prepend(x);
+    soltar=()=>{x.onerror=null;x.pause();x.removeAttribute('src');x.load();URL.revokeObjectURL(u)};
+  }else if(i.tipo==='pdf')verPdf(i);
+  else{
+    const f=document.createElement('iframe');f.title=i.titulo;f.allow='fullscreen; autoplay';f.srcdoc=i.html;v.prepend(f);
+  }
+  try{history.pushState({v:1},'')}catch(_){}
 }
-function cerrar(){$('visor').querySelector('iframe')?.remove();$('visor').style.display='none';document.body.style.overflow=''}
+/* las páginas se dibujan a medida que aparecen, para no llenar la memoria */
+async function verPdf(i){
+  const caja=document.createElement('div');caja.className='pdf';$('visor').prepend(caja);
+  let tarea,mira,cerrado=false;
+  soltar=()=>{cerrado=true;mira?.disconnect();tarea?.destroy()};
+  try{
+    const lib=await import('./pdf.min.mjs');
+    lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';
+    const datos=await i.blob.arrayBuffer();if(cerrado)return;
+    tarea=lib.getDocument({data:datos});
+    const doc=await tarea.promise,primera=(await doc.getPage(1)).getViewport({scale:1});
+    mira=new IntersectionObserver(es=>es.forEach(async en=>{
+      const h=en.target;
+      if(!en.isIntersecting){h.replaceChildren();h.dataset.p='';return}
+      if(h.dataset.p)return;h.dataset.p='1';
+      try{
+        const pag=await doc.getPage(+h.dataset.n),base=pag.getViewport({scale:1});
+        const vista=pag.getViewport({scale:h.clientWidth/base.width*Math.min(devicePixelRatio||1,2)});
+        const c=document.createElement('canvas');c.width=vista.width;c.height=vista.height;
+        h.style.aspectRatio=base.width+'/'+base.height;
+        await pag.render({canvasContext:c.getContext('2d'),viewport:vista}).promise;
+        if(h.dataset.p)h.replaceChildren(c);
+      }catch(_){}
+    }),{root:caja,rootMargin:'600px 0px'});
+    for(let n=1;n<=doc.numPages;n++){
+      const h=document.createElement('div');h.className='hoja';h.dataset.n=n;h.style.aspectRatio=primera.width+'/'+primera.height;
+      caja.append(h);mira.observe(h);
+    }
+  }catch(_){if(!cerrado)alert('No se pudo abrir el PDF.')}
+}
+function cerrar(){
+  soltar?.();soltar=null;
+  [...$('visor').children].forEach(x=>{if(x.id!=='volver')x.remove()});
+  $('visor').style.display='none';document.body.style.overflow='';
+}
 /* cierra en el momento; no depende del historial del navegador */
 $('volver').onclick=()=>{cerrar();try{if(history.state?.v)history.back()}catch(_){}};
 addEventListener('popstate',cerrar);
@@ -145,16 +208,34 @@ $('porfecha').onclick=()=>{orden='fecha';pintar()};
 $('pornombre').onclick=()=>{orden='nombre';pintar()};
 $('exportar').onclick=()=>{
   if(!items.length)return alert('Primero importá algo.');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({nuestros:1,items})],{type:'application/json'}));
-  a.download='nuestros-16-copia.json';a.click();
+  const partes=items.map(i=>i.blob||new Blob([i.html]));
+  const lista=new Blob([JSON.stringify(items.map((i,k)=>({titulo:i.titulo,fecha:i.fecha,tipo:i.tipo||'html',mime:i.blob?.type||'',largo:partes[k].size})))]);
+  const n=new DataView(new ArrayBuffer(4));n.setUint32(0,lista.size);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['N16\n',n,lista,...partes],{type:'application/octet-stream'}));
+  a.download='nuestros-16-copia.n16';a.click();
 };
+async function sumar(x){
+  const ya=items.some(y=>y.titulo===x.titulo&&y.fecha===x.fecha&&(x.blob?y.blob?.size===x.blob.size:y.html===x.html));
+  if(!ya)await pedir(tabla('readwrite').add(x));
+}
 $('copia').onchange=async e=>{
   try{
-    const d=JSON.parse(await e.target.files[0].text());if(d.nuestros!==1)throw 0;
-    for(const {id,...i} of d.items){
-      if(!items.some(x=>x.html===i.html))await pedir(tabla('readwrite').add(i));
+    const f=e.target.files[0];
+    if(await f.slice(0,4).text()==='N16\n'){
+      const largo=new DataView(await f.slice(4,8).arrayBuffer()).getUint32(0);
+      let desde=8+largo;
+      for(const m of JSON.parse(await f.slice(8,desde).text())){
+        const parte=f.slice(desde,desde+m.largo,m.mime);desde+=m.largo;
+        if(parte.size!==m.largo)throw 0;
+        const x={titulo:m.titulo,fecha:m.fecha,tipo:m.tipo};
+        if(m.tipo==='html')x.html=await parte.text();else x.blob=new Blob([await parte.arrayBuffer()],{type:m.mime});
+        await sumar(x);
+      }
+    }else{
+      const d=JSON.parse(await f.text());if(d.nuestros!==1)throw 0;
+      for(const {id,...x} of d.items)await sumar(x);
     }
-  }catch(_){alert('Ese archivo no es una copia de esta app.')}
+  }catch(_){alert('No se pudo restaurar: el archivo no es una copia de esta app o está incompleto.')}
   e.target.value='';cargar();
 };
 const r=indexedDB.open('nuestros-16',1);
