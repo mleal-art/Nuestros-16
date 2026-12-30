@@ -135,10 +135,11 @@ async function editar(i){
 /* se abre adentro de la app; el botón «atrás» del celu también cierra */
 function abrir(i){
   const f=document.createElement('iframe');f.title=i.titulo;f.allow='fullscreen; autoplay';f.srcdoc=i.html;
-  $('visor').prepend(f);$('visor').style.display='block';document.body.style.overflow='hidden';history.pushState({v:1},'');
+  $('visor').prepend(f);$('visor').style.display='block';document.body.style.overflow='hidden';try{history.pushState({v:1},'')}catch(_){}
 }
 function cerrar(){$('visor').querySelector('iframe')?.remove();$('visor').style.display='none';document.body.style.overflow=''}
-$('volver').onclick=()=>history.back();
+/* cierra en el momento; no depende del historial del navegador */
+$('volver').onclick=()=>{cerrar();try{if(history.state?.v)history.back()}catch(_){}};
 addEventListener('popstate',cerrar);
 $('porfecha').onclick=()=>{orden='fecha';pintar()};
 $('pornombre').onclick=()=>{orden='nombre';pintar()};
