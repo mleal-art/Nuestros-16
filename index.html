@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuestros 16</title>
+<meta name="theme-color" content="#f7f1ec">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nuestros 16">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f7f1ec;--ink:#3b2a2d;--vino:#8e2f43;--rosa:#e9d5d3;--line:rgba(142,47,67,.22);--df:'Cormorant Garamond',Georgia,serif;--bf:'Jost',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--bf);font-weight:300;background:var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+header{text-align:center;padding:calc(env(safe-area-inset-top) + 56px) 24px 26px}
+header svg{width:30px;height:28px;margin-bottom:14px}
+h1{font:italic 400 clamp(46px,13vw,72px)/1 var(--df);color:var(--vino)}
+header i{display:block;width:44px;height:1px;background:var(--vino);opacity:.5;margin:22px auto 0}
+main{max-width:620px;margin:0 auto;padding:0 24px calc(env(safe-area-inset-bottom) + 44px)}
+button,.btn,input{font:400 14px var(--bf);letter-spacing:.04em;color:var(--ink)}
+button,.btn{background:none;border:0;cursor:pointer}
+.barra{display:flex;flex-direction:column;align-items:center;gap:20px;margin-bottom:34px}
+.importar{background:var(--vino);color:#fff;border-radius:999px;padding:1em 2.4em;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.orden{display:flex;gap:26px}
+.orden button{padding:6px 0;border-bottom:1px solid transparent;opacity:.55}
+.orden button.on{border-color:var(--vino);opacity:1}
+#lista{position:relative}
+#lista.linea::before{content:'';position:absolute;left:5px;top:10px;bottom:10px;width:1px;background:var(--line)}
+.linea h3,.linea .card{padding-left:34px;position:relative}
+#lista h3{font:italic 500 26px var(--df);color:var(--vino);margin:30px 0 6px}
+#lista h3:first-child{margin-top:0}
+#lista h3::first-letter{text-transform:uppercase}
+.linea h3::before{content:'';position:absolute;left:1px;top:12px;width:9px;height:9px;border-radius:50%;background:var(--paper);border:1px solid var(--vino)}
+.card{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.abrir{flex:1;min-width:0;text-align:left;padding:16px 0}
+.card h2{font:500 26px/1.15 var(--df);overflow-wrap:anywhere}
+.card p{font-size:12px;letter-spacing:.08em;opacity:.6;margin-top:3px}
+.editar{font-size:12px;opacity:.55;padding:12px 0 12px 8px;text-decoration:underline;text-underline-offset:4px}
+#vacio{display:none!important}
+.pie{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;margin-top:56px}
+.pie button,.pie .btn{font-size:12px;opacity:.55;text-decoration:underline;text-underline-offset:4px}
+dialog{margin:auto;border:0;border-radius:4px;background:var(--paper);color:var(--ink);padding:30px 28px;width:min(360px,92vw)}
+dialog::backdrop{background:#3b2a2d99}
+dialog form{display:flex;flex-direction:column;gap:16px}
+dialog h4{font:italic 500 30px var(--df);color:var(--vino);text-align:center}
+dialog label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;display:flex;flex-direction:column;gap:4px}
+dialog input{font-size:17px;text-transform:none;letter-spacing:0;background:none;border:0;border-bottom:1px solid var(--vino);border-radius:0;padding:.4em 0;width:100%;min-height:2.3em}
+#visor{position:fixed;inset:0;background:#fff;display:none;z-index:5;padding-top:env(safe-area-inset-top)}
+#visor iframe{width:100%;height:100%;border:0}
+#volver{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--vino);color:#fff;border-radius:999px;padding:.7em 1.5em;opacity:.85}
+</style>
+</head>
+<body>
+<header><svg viewBox="0 0 32 29" aria-hidden="true"><path d="M16 27C6 20 2 15 2 9.500C2 5 5.500 2 9.500 2C12.500 2 15 3.800 16 6.500C17 3.800 19.500 2 22.500 2C26.500 2 30 5 30 9.500C30 15 26 20 16 27Z" fill="none" stroke="#8e2f43" stroke-width="1.2"/></svg><h1>Nuestros 16</h1><i></i></header>
+<main>
+  <div class="barra">
+    <label class="btn importar">Importar recuerdo<input id="archivos" type="file" accept=".html,.htm,text/html" multiple hidden></label>
+    <div class="orden"><button id="porfecha">Por fecha</button><button id="pornombre">Por nombre</button></div>
+  </div>
+  <div id="vacio" hidden></div>
+  <div id="lista"></div>
+  <div class="pie">
+    <button id="exportar">Guardar copia de todo</button>
+    <label class="btn">Restaurar una copia<input id="copia" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</main>
+<dialog id="dlg"><form method="dialog">
+  <h4 id="encabezado"></h4>
+  <label>Nombre<input id="titulo" required maxlength="60"></label>
+  <label>Fecha<input id="fecha" type="date" required></label>
+  <button class="importar" value="ok">Guardar</button>
+  <button value="borrar" formnovalidate id="borrar">Borrar</button>
+  <button value="" formnovalidate>Cancelar</button>
+</form></dialog>
+<div id="visor"><button id="volver">← Volver</button></div>
+<script>
+const $=id=>document.getElementById(id);
+let db,items=[],orden='fecha';
+const pedir=r=>new Promise((ok,mal)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>mal(r.error)});
+const tabla=m=>db.transaction('cosas',m).objectStore('cosas');
+const hoy=ms=>{const d=new Date(ms);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+async function cargar(){items=await pedir(tabla('readonly').getAll());pintar()}
+function pintar(){
+  $('porfecha').className=orden==='fecha'?'on':'';$('pornombre').className=orden==='nombre'?'on':'';
+  const v=[...items].sort((a,b)=>orden==='fecha'?a.fecha.localeCompare(b.fecha):a.titulo.localeCompare(b.titulo,'es'));
+  $('vacio').style.display=items.length?'none':'block';
+  $('lista').className=orden==='fecha'?'linea':'';
+  let mes='';
+  $('lista').replaceChildren(...v.flatMap(i=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML='<button class="abrir"><h2></h2><p></p></button><button class="editar">Editar</button>';
+    const d=new Date(i.fecha+'T12:00');
+    c.querySelector('h2').textContent=i.titulo;
+    c.querySelector('p').textContent=d.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+    c.querySelector('.abrir').onclick=()=>abrir(i);
+    c.querySelector('.editar').onclick=()=>editar(i);
+    const m=d.toLocaleDateString('es-AR',{month:'long',year:'numeric'});
+    if(orden!=='fecha'||m===mes)return [c];
+    mes=m;const t=document.createElement('h3');t.textContent=m;return [t,c];
+  }));
+}
+function preguntar(x,nuevo){
+  return new Promise(ok=>{
+    const d=$('dlg'),b=$('borrar');
+    $('encabezado').textContent=nuevo?'Un recuerdo nuevo':'Editar recuerdo';
+    $('titulo').value=x.titulo;$('fecha').value=x.fecha;b.hidden=nuevo;b.textContent='Borrar';
+    b.onclick=ev=>{if(b.textContent==='Borrar'){ev.preventDefault();b.textContent='¿Seguro? Tocá de nuevo'}};
+    d.returnValue='';
+    d.onclose=()=>ok({accion:d.returnValue,titulo:$('titulo').value.trim()||x.titulo,fecha:$('fecha').value});
+    d.showModal();
+  });
+}
+$('archivos').onchange=async e=>{
+  const lista=[...e.target.files];e.target.value='';
+  for(const f of lista){
+    const html=await f.text(),t=new DOMParser().parseFromString(html,'text/html').title.trim()||f.name.replace(/\.html?$/i,'');
+    const r=await preguntar({titulo:t.slice(0,60),fecha:''},true);
+    if(r.accion!=='ok')continue;
+    try{await pedir(tabla('readwrite').add({titulo:r.titulo,fecha:r.fecha,html}))}
+    catch(_){alert('No se pudo guardar. Puede que no haya espacio.')}
+    await cargar();
+  }
+  navigator.storage?.persist?.();
+};
+async function editar(i){
+  const r=await preguntar(i,false);
+  if(r.accion==='ok')await pedir(tabla('readwrite').put({...i,titulo:r.titulo,fecha:r.fecha}));
+  if(r.accion==='borrar')await pedir(tabla('readwrite').delete(i.id));
+  cargar();
+}
+/* se abre adentro de la app; el botón «atrás» del celu también cierra */
+function abrir(i){
+  const f=document.createElement('iframe');f.title=i.titulo;f.allow='fullscreen; autoplay';f.srcdoc=i.html;
+  $('visor').prepend(f);$('visor').style.display='block';document.body.style.overflow='hidden';history.pushState({v:1},'');
+}
+function cerrar(){$('visor').querySelector('iframe')?.remove();$('visor').style.display='none';document.body.style.overflow=''}
+$('volver').onclick=()=>history.back();
+addEventListener('popstate',cerrar);
+$('porfecha').onclick=()=>{orden='fecha';pintar()};
+$('pornombre').onclick=()=>{orden='nombre';pintar()};
+$('exportar').onclick=()=>{
+  if(!items.length)return alert('Primero importá algo.');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({nuestros:1,items})],{type:'application/json'}));
+  a.download='nuestros-16-copia.json';a.click();
+};
+$('copia').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());if(d.nuestros!==1)throw 0;
+    for(const {id,...i} of d.items){
+      if(!items.some(x=>x.html===i.html))await pedir(tabla('readwrite').add(i));
+    }
+  }catch(_){alert('Ese archivo no es una copia de esta app.')}
+  e.target.value='';cargar();
+};
+const r=indexedDB.open('nuestros-16',1);
+r.onupgradeneeded=()=>r.result.createObjectStore('cosas',{keyPath:'id',autoIncrement:true});
+r.onsuccess=()=>{db=r.result;cargar()};
+r.onerror=()=>alert('Este navegador no deja guardar. Probá fuera del modo incógnito.');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
